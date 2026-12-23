@@ -15,7 +15,7 @@ const Quiz = () => {
             </h1>
             <p className="text-lg text-muted-foreground max-w-xl mx-auto">
               Answer 10 quick questions about your lifestyle and needs. 
-              We'll match you with your top 3 cars.
+              Compare three sample matches right away. No email required.
             </p>
           </div>
 

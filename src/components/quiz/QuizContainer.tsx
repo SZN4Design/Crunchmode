@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
@@ -10,11 +10,12 @@ import { quizQuestions, calculateResults, QuizAnswer } from './quizData';
 const QuizContainer = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswer[]>([]);
-  const [isCalculating, setIsCalculating] = useState(false);
+  const start = useRef<HTMLDivElement>(null);
+  const refocus = () => requestAnimationFrame(() => start.current?.focus());
   const [results, setResults] = useState<ReturnType<typeof calculateResults> | null>(null);
 
   const totalSteps = quizQuestions.length;
-  const progress = ((currentStep) / totalSteps) * 100;
+  const progress = ((currentStep + 1) / totalSteps) * 100;
   const isComplete = currentStep >= totalSteps;
 
   const handleAnswer = (questionId: string, value: string | string[]) => {
@@ -33,53 +34,36 @@ const QuizContainer = () => {
     if (currentStep >= totalSteps) return false;
     const question = quizQuestions[currentStep];
     const answer = answers.find(a => a.questionId === question.id);
-    return answer !== undefined;
+    return !!answer?.value.length;
   };
 
-  const handleNext = async () => {
-    if (currentStep < totalSteps - 1) {
-      setCurrentStep(prev => prev + 1);
-    } else if (currentStep === totalSteps - 1) {
-      setIsCalculating(true);
-      // Simulate calculation
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      const calculatedResults = calculateResults(answers);
-      setResults(calculatedResults);
-      setIsCalculating(false);
-      setCurrentStep(totalSteps);
-    }
+  const handleNext = () => {
+    if (!canProceed() || isComplete) return;
+    if (currentStep === totalSteps - 1) setResults(calculateResults(answers));
+    setCurrentStep(currentStep + 1);
+    refocus();
   };
 
   const handleBack = () => {
-    if (currentStep > 0) {
-      setCurrentStep(prev => prev - 1);
-    }
+    setCurrentStep(Math.max(0, currentStep - 1));
+    refocus();
   };
 
   const handleRestart = () => {
     setCurrentStep(0);
     setAnswers([]);
     setResults(null);
+    refocus();
   };
 
-  if (isCalculating) {
-    return (
-      <div className="min-h-[400px] flex flex-col items-center justify-center text-center">
-        <Loader2 className="w-12 h-12 text-primary animate-spin mb-4" />
-        <h3 className="text-xl font-semibold text-foreground mb-2">Finding Your Perfect Match</h3>
-        <p className="text-muted-foreground">Analyzing your preferences against our database...</p>
-      </div>
-    );
-  }
-
   if (isComplete && results) {
-    return <QuizResults results={results} onRestart={handleRestart} />;
+    return <div ref={start} tabIndex={-1} className="scroll-mt-24 outline-none"><QuizResults results={results} onRestart={handleRestart} /></div>;
   }
 
   const currentQuestion = quizQuestions[currentStep];
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div ref={start} tabIndex={-1} className="max-w-2xl mx-auto scroll-mt-24 outline-none">
       {/* Progress */}
       <div className="mb-8">
         <div className="flex justify-between items-center mb-2">

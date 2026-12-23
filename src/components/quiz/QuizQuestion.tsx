@@ -44,6 +44,7 @@ const QuizQuestion = ({ question, value, onChange }: QuizQuestionProps) => {
         {question.options.map((option) => (
           <button
             key={option.value}
+            aria-pressed={isSelected(option.value)}
             onClick={() => handleOptionClick(option.value)}
             className={cn(
               'w-full p-4 text-left rounded-xl border-2 transition-all duration-200',
